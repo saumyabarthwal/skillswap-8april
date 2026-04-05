@@ -28,14 +28,14 @@ var submissionStorage = multer.diskStorage({
 
 var uploadResource = multer({
   storage: resourceStorage,
-  limits: { fileSize: 50 * 1024 * 1024 }, // 50MB
+  limits: { fileSize: 20 * 1024 * 1024 }, // 20MB
   fileFilter: function(req, file, cb) {
-    var allowed = ['.pdf', '.ppt', '.pptx', '.mp4', '.mov', '.avi'];
+    var allowed = ['.pdf', '.ppt', '.pptx', '.docx', '.mp4', '.mov', '.avi'];
     var ext = path.extname(file.originalname).toLowerCase();
     if (allowed.includes(ext)) {
       cb(null, true);
     } else {
-      cb(new Error('Only PDF, PPT, PPTX, MP4, MOV, AVI files are allowed'));
+      cb(new Error('Only PDF, PPT, PPTX, DOCX, MP4, MOV, AVI files are allowed'));
     }
   }
 });

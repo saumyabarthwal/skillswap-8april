@@ -27,6 +27,7 @@ export default function SessionAssignments(props) {
 
   var [assignments, setAssignments] = useState([]);
   var [loading, setLoading] = useState(true);
+  var [accessDenied, setAccessDenied] = useState(false);
   var [showForm, setShowForm] = useState(false);
   var [saving, setSaving] = useState(false);
   var [submitting, setSubmitting] = useState('');
@@ -43,7 +44,12 @@ export default function SessionAssignments(props) {
     setLoading(true);
     api.get('/assignments/' + sessionId)
       .then(function(res) { setAssignments(res.data); setLoading(false); })
-      .catch(function() { setLoading(false); });
+      .catch(function(err) {
+        setLoading(false);
+        if (err.response && err.response.status === 403) {
+          setAccessDenied(true);
+        }
+      });
   }
 
   async function handleCreate(e) {
@@ -80,6 +86,20 @@ export default function SessionAssignments(props) {
   async function handleSubmit(assignmentId) {
     var file = submitFiles[assignmentId];
     if (!file) { toast.showToast('Please select a file to submit', 'error'); return; }
+
+    // Client-side validation
+    var allowedTypes = ['.pdf', '.doc', '.docx', '.txt', '.zip'];
+    var ext = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
+    if (!allowedTypes.includes(ext)) {
+      toast.showToast('Invalid file type. Only PDF, DOC, DOCX, TXT, and ZIP files are allowed.', 'error');
+      return;
+    }
+    var maxSize = 20 * 1024 * 1024;
+    if (file.size > maxSize) {
+      toast.showToast('File is too large. Maximum allowed size is 20MB.', 'error');
+      return;
+    }
+
     setSubmitting(assignmentId);
     try {
       var formData = new FormData();
@@ -174,6 +194,14 @@ export default function SessionAssignments(props) {
       {/* Assignments list */}
       {loading ? (
         <p className="text-gray-400 text-sm text-center py-4">Loading assignments...</p>
+      ) : accessDenied ? (
+        <div className="flex items-center gap-3 bg-red-50 border border-red-200 rounded-xl px-4 py-4">
+          <span className="text-2xl">🔒</span>
+          <div>
+            <p className="text-sm font-semibold text-red-700">Access Denied</p>
+            <p className="text-xs text-red-500 mt-0.5">Only learners approved by the mentor can view assignments. Contact your mentor to request access.</p>
+          </div>
+        </div>
       ) : assignments.length === 0 ? (
         <p className="text-gray-400 text-sm">{isMentor ? 'No assignments yet. Create one for your learners.' : 'No assignments posted yet.'}</p>
       ) : (

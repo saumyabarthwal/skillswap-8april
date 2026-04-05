@@ -1,57 +1,59 @@
 import React, { useState, useEffect, useRef } from 'react';
 
 var FAQS = [
+  // Required 10 FAQs
   {
-    keywords: ['what is skillswap', 'about', 'platform', 'skillswap'],
-    answer: 'SkillSwap is a peer-to-peer skill sharing platform where anyone can teach what they know and learn what they want. You can host sessions as a mentor or join sessions as a learner.'
+    keywords: ['register', 'sign up', 'create account', 'how do i register'],
+    answer: 'Click on the Sign Up button, fill in your details, and verify your email to complete registration.'
   },
   {
-    keywords: ['how to use', 'get started', 'begin', 'start'],
-    answer: 'Getting started is easy! 1) Sign up for a free account. 2) Browse sessions on the Sessions page. 3) Request to join a session you like. 4) Once the mentor approves, you can attend and chat!'
+    keywords: ['reset password', 'forgot password', 'forgot my password', 'change password'],
+    answer: 'Go to the Login page, click on "Forgot Password," enter your registered email, and follow the instructions sent to your inbox.'
   },
+  {
+    keywords: ['course notes', 'ppt', 'notes', 'access notes', 'download notes', 'presentation'],
+    answer: 'Only approved learners can access notes and PPTs uploaded by the mentor in their respective course sections.'
+  },
+  {
+    keywords: ['upload notes', 'upload assignment', 'can i upload', 'upload my own'],
+    answer: 'No, only mentors can upload notes, PPTs, and assignments. Learners can only submit their completed assignments.'
+  },
+  {
+    keywords: ['submit assignment', 'how do i submit', 'assignment submission'],
+    answer: 'Once the mentor has uploaded the assignment, approved learners can download it, complete it, and submit through the platform using the Submit button on the session page.'
+  },
+  {
+    keywords: ['mentor approved', 'approved by mentor', 'know if approved', 'approval status'],
+    answer: 'You will receive a notification in your dashboard bell icon when a mentor approves your access to their session.'
+  },
+  {
+    keywords: ['who can create assignment', 'create assignments', 'who creates'],
+    answer: 'Only mentors can create and assign assignments to their learners.'
+  },
+  {
+    keywords: ['file type', 'what files', 'file format', 'upload format', 'allowed files'],
+    answer: 'Mentors can upload files in PDF, PPT, or DOCX formats for notes and assignments. File size is limited to 20MB per upload.'
+  },
+  {
+    keywords: ['cannot see', 'unable to see', 'course materials', 'why cant i see', 'access denied', 'not approved'],
+    answer: 'Only learners approved by the mentor have access to course materials. If you are not approved, contact your mentor or request to join the session from the Sessions page.'
+  },
+  {
+    keywords: ['get notifications', 'how notifications', 'bell icon', 'notification'],
+    answer: 'Any updates, approvals, or announcements by your mentor will appear in the bell icon on your dashboard navbar. You\'ll be notified for approvals, new notes, PPTs, and assignment uploads.'
+  },
+  // Additional helpful FAQs
   {
     keywords: ['mentor', 'teach', 'host', 'create session'],
-    answer: 'To become a mentor, simply click "Host Session" after logging in. Fill in the session details like title, description, category, date and max participants. Your session will be listed publicly.'
+    answer: 'To become a mentor, click "Host Session" after logging in. Fill in the session details like title, description, category, date and max participants. Your session will be listed publicly.'
   },
   {
-    keywords: ['learner', 'join', 'book', 'enroll', 'request'],
+    keywords: ['learner', 'join', 'book', 'enroll', 'request to join'],
     answer: 'To join a session, go to Browse Sessions, find one you like, and click "Request to Join". The mentor will review your request and approve or reject it. You\'ll see the status in your Dashboard.'
-  },
-  {
-    keywords: ['switch role', 'both mentor and learner', 'mentor and learner'],
-    answer: 'You can be both a mentor and a learner at the same time! Host your own sessions to teach, and join other sessions to learn. There\'s no need to switch — just do both!'
   },
   {
     keywords: ['chat', 'message', 'communicate', 'talk'],
     answer: 'Live chat is available on the session page once your booking is approved. Both the mentor and approved learners can chat in real time during the session.'
-  },
-  {
-    keywords: ['review', 'rating', 'feedback', 'rate'],
-    answer: 'After a session is marked as completed by the mentor, approved learners can leave a star rating and written review on the session page.'
-  },
-  {
-    keywords: ['approve', 'reject', 'pending', 'request status'],
-    answer: 'Mentors can approve or reject booking requests from their Dashboard. Learners can check the status of their requests in Dashboard → My Requests tab.'
-  },
-  {
-    keywords: ['delete session', 'cancel session', 'remove session'],
-    answer: 'Mentors can delete their sessions from the Dashboard (Hosted tab) or from the session detail page using the Delete button.'
-  },
-  {
-    keywords: ['edit session', 'reschedule', 'update session', 'change date'],
-    answer: 'Mentors can edit or reschedule sessions using the Edit button on the session page or Dashboard. Approved learners will automatically receive a notification about the change.'
-  },
-  {
-    keywords: ['notification', 'bell', 'alert'],
-    answer: 'Notifications appear in the bell icon in the top navbar. You\'ll get notified when a session is rescheduled, updated, or completed.'
-  },
-  {
-    keywords: ['password', 'forgot', 'reset'],
-    answer: 'Currently there is no password reset feature. Please make sure to remember your password when signing up.'
-  },
-  {
-    keywords: ['free', 'cost', 'price', 'pay'],
-    answer: 'SkillSwap is completely free to use! There are no charges for hosting or joining sessions.'
   },
   {
     keywords: ['hello', 'hi', 'hey', 'help'],
@@ -152,7 +154,7 @@ export default function Chatbot() {
 
           {/* Quick questions */}
           <div className="px-3 py-2 bg-white border-t border-gray-100 flex gap-1 flex-wrap">
-            {['How to join?', 'How to host?', 'Live chat?'].map(function(q) {
+            {['How to register?', 'Reset password?', 'Access notes?', 'Submit assignment?'].map(function(q) {
               return (
                 <button key={q} onClick={function() {
                   var botReply = getBotReply(q);

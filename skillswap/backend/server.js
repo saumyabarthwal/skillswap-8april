@@ -16,6 +16,7 @@ const notificationRoutes = require('./routes/notifications');
 const messageRoutes = require('./routes/messages');
 const resourceRoutes = require('./routes/resources');
 const assignmentRoutes = require('./routes/assignments');
+const microsoftAuthRoutes = require('./routes/microsoftAuthRoutes');
 
 const app = express();
 const server = http.createServer(app);
@@ -38,6 +39,7 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/messages', messageRoutes);
 app.use('/api/resources', resourceRoutes);
 app.use('/api/assignments', assignmentRoutes);
+app.use('/', microsoftAuthRoutes);
 
 var onlineUsers = {};
 

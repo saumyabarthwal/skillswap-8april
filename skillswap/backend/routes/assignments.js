@@ -4,6 +4,7 @@ const Assignment = require('../models/Assignment');
 const Submission = require('../models/Submission');
 const Session = require('../models/Session');
 const Booking = require('../models/Booking');
+const Notification = require('../models/Notification');
 const checkToken = require('../middleware/auth');
 const { uploadSubmission } = require('../config/upload');
 
@@ -13,7 +14,7 @@ router.post('/', checkToken, async function(req, res) {
     var sessionId = req.body.sessionId;
     var session = await Session.findById(sessionId);
     if (!session) return res.status(404).json({ message: 'Session not found' });
-    if (session.mentorId !== req.user.id) return res.status(403).json({ message: 'Only the mentor can create assignments' });
+    if (session.mentorId !== req.user.id) return res.status(403).json({ message: 'Access Denied: Only the mentor can create assignments' });
 
     var assignment = await Assignment.create({
       sessionId: sessionId,
@@ -22,6 +23,19 @@ router.post('/', checkToken, async function(req, res) {
       description: req.body.description,
       deadline: new Date(req.body.deadline)
     });
+
+    // Notify all approved learners
+    var bookings = await Booking.find({ sessionId: sessionId, status: 'approved' });
+    var deadline = new Date(req.body.deadline).toLocaleDateString();
+    var notifPromises = bookings.map(function(b) {
+      return Notification.create({
+        userId: b.learnerId,
+        message: 'New assignment in "' + session.title + '": ' + req.body.title + ' — Due: ' + deadline,
+        type: 'assignment',
+        sessionId: sessionId
+      });
+    });
+    await Promise.all(notifPromises);
 
     res.status(201).json(assignment);
   } catch (err) {

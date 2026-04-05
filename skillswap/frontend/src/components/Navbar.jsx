@@ -12,9 +12,14 @@ export default function Navbar() {
 
   useEffect(function() {
     if (!auth.user) return;
-    api.get('/notifications')
-      .then(function(res) { setNotifications(res.data); })
-      .catch(function() {});
+    function fetchNotifs() {
+      api.get('/notifications')
+        .then(function(res) { setNotifications(res.data); })
+        .catch(function() {});
+    }
+    fetchNotifs();
+    var interval = setInterval(fetchNotifs, 30000); // poll every 30s
+    return function() { clearInterval(interval); };
   }, [auth.user]);
 
   // Close dropdown when clicking outside
@@ -51,6 +56,9 @@ export default function Navbar() {
     if (type === 'reschedule') return '📅';
     if (type === 'completed') return '✅';
     if (type === 'update') return '✏️';
+    if (type === 'resource') return '📄';
+    if (type === 'assignment') return '📝';
+    if (type === 'approval') return '🎉';
     return '🔔';
   }
 

@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const Booking = require('../models/Booking');
 const Session = require('../models/Session');
+const Notification = require('../models/Notification');
 const checkToken = require('../middleware/auth');
 
 router.post('/request', checkToken, async function(req, res) {
@@ -76,6 +77,14 @@ router.put('/:id/approve', checkToken, async function(req, res) {
       session.participants.push(booking.learnerId);
       await session.save();
     }
+
+    // Notify the learner of approval
+    await Notification.create({
+      userId: booking.learnerId,
+      message: 'Your request to join "' + (session ? session.title : 'a session') + '" has been approved by the mentor.',
+      type: 'approval',
+      sessionId: booking.sessionId
+    });
 
     res.json({ message: 'Booking approved', booking: booking });
   } catch (err) {

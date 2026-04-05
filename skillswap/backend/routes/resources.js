@@ -4,6 +4,7 @@ const path = require('path');
 const Resource = require('../models/Resource');
 const Session = require('../models/Session');
 const Booking = require('../models/Booking');
+const Notification = require('../models/Notification');
 const checkToken = require('../middleware/auth');
 const { uploadResource } = require('../config/upload');
 
@@ -16,10 +17,16 @@ router.post('/upload', checkToken, uploadResource.single('file'), async function
 
     var session = await Session.findById(sessionId);
     if (!session) return res.status(404).json({ message: 'Session not found' });
-    if (session.mentorId !== req.user.id) return res.status(403).json({ message: 'Only the mentor can upload resources' });
+    if (session.mentorId !== req.user.id) return res.status(403).json({ message: 'Access Denied: Only the mentor can upload resources' });
     if (!req.file) return res.status(400).json({ message: 'No file uploaded' });
 
-    // Build accessible URL
+    // Validate file type
+    var allowedExts = ['.pdf', '.ppt', '.pptx', '.docx'];
+    var ext = path.extname(req.file.originalname).toLowerCase();
+    if (!allowedExts.includes(ext)) {
+      return res.status(400).json({ message: 'Invalid file type. Only PDF, PPT, PPTX, and DOCX files are allowed.' });
+    }
+
     var fileUrl = '/uploads/' + req.file.filename;
 
     var resource = await Resource.create({
@@ -29,8 +36,21 @@ router.post('/upload', checkToken, uploadResource.single('file'), async function
       title: title || req.file.originalname,
       url: fileUrl,
       publicId: req.file.filename,
-      fileType: path.extname(req.file.originalname).toLowerCase()
+      fileType: ext
     });
+
+    // Notify all approved learners
+    var bookings = await Booking.find({ sessionId: sessionId, status: 'approved' });
+    var resourceLabel = title || req.file.originalname;
+    var notifPromises = bookings.map(function(b) {
+      return Notification.create({
+        userId: b.learnerId,
+        message: 'New resource uploaded in "' + session.title + '": ' + resourceLabel,
+        type: 'resource',
+        sessionId: sessionId
+      });
+    });
+    await Promise.all(notifPromises);
 
     res.status(201).json(resource);
   } catch (err) {
@@ -48,7 +68,7 @@ router.post('/link', checkToken, async function(req, res) {
 
     var session = await Session.findById(sessionId);
     if (!session) return res.status(404).json({ message: 'Session not found' });
-    if (session.mentorId !== req.user.id) return res.status(403).json({ message: 'Only the mentor can add resources' });
+    if (session.mentorId !== req.user.id) return res.status(403).json({ message: 'Access Denied: Only the mentor can add resources' });
     if (!url) return res.status(400).json({ message: 'URL is required' });
 
     var resource = await Resource.create({
@@ -59,6 +79,18 @@ router.post('/link', checkToken, async function(req, res) {
       url: url,
       fileType: 'link'
     });
+
+    // Notify all approved learners
+    var bookings = await Booking.find({ sessionId: sessionId, status: 'approved' });
+    var notifPromises = bookings.map(function(b) {
+      return Notification.create({
+        userId: b.learnerId,
+        message: 'New video uploaded in "' + session.title + '": ' + (title || 'Video Link'),
+        type: 'resource',
+        sessionId: sessionId
+      });
+    });
+    await Promise.all(notifPromises);
 
     res.status(201).json(resource);
   } catch (err) {

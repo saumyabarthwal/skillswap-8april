@@ -9,6 +9,7 @@ export default function SessionResources(props) {
 
   var [resources, setResources] = useState([]);
   var [loading, setLoading] = useState(true);
+  var [accessDenied, setAccessDenied] = useState(false);
   var [uploading, setUploading] = useState(false);
   var [showForm, setShowForm] = useState(false);
   var [formType, setFormType] = useState('note'); // 'note' or 'video'
@@ -24,12 +25,35 @@ export default function SessionResources(props) {
     setLoading(true);
     api.get('/resources/' + sessionId)
       .then(function(res) { setResources(res.data); setLoading(false); })
-      .catch(function() { setLoading(false); });
+      .catch(function(err) {
+        setLoading(false);
+        if (err.response && err.response.status === 403) {
+          setAccessDenied(true);
+        }
+      });
   }
 
   async function handleUpload(e) {
     e.preventDefault();
     setUploading(true);
+
+    // Client-side validation
+    if (formType !== 'video' && file) {
+      var allowedTypes = ['.pdf', '.ppt', '.pptx', '.docx'];
+      var ext = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
+      if (!allowedTypes.includes(ext)) {
+        toast.showToast('Invalid file type. Only PDF, PPT, PPTX, and DOCX files are allowed.', 'error');
+        setUploading(false);
+        return;
+      }
+      var maxSize = 20 * 1024 * 1024; // 20MB
+      if (file.size > maxSize) {
+        toast.showToast('File is too large. Maximum allowed size is 20MB.', 'error');
+        setUploading(false);
+        return;
+      }
+    }
+
     try {
       if (formType === 'video' && videoLink) {
         await api.post('/resources/link', { sessionId: sessionId, title: title, url: videoLink });
@@ -120,7 +144,7 @@ export default function SessionResources(props) {
                 className="w-full text-sm text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-600 file:text-sm hover:file:bg-indigo-100" />
             </div>
           ) : (
-            <input type="file" accept=".pdf,.ppt,.pptx"
+            <input type="file" accept=".pdf,.ppt,.pptx,.docx"
               onChange={function(e) { setFile(e.target.files[0]); }}
               className="w-full text-sm text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-600 file:text-sm hover:file:bg-indigo-100" />
           )}
@@ -134,6 +158,14 @@ export default function SessionResources(props) {
       {/* Resources list */}
       {loading ? (
         <p className="text-gray-400 text-sm text-center py-4">Loading resources...</p>
+      ) : accessDenied ? (
+        <div className="flex items-center gap-3 bg-red-50 border border-red-200 rounded-xl px-4 py-4">
+          <span className="text-2xl">🔒</span>
+          <div>
+            <p className="text-sm font-semibold text-red-700">Access Denied</p>
+            <p className="text-xs text-red-500 mt-0.5">Only learners approved by the mentor can access course materials. Contact your mentor to request access.</p>
+          </div>
+        </div>
       ) : resources.length === 0 ? (
         <p className="text-gray-400 text-sm">{isMentor ? 'No resources yet. Add notes or videos for your learners.' : 'No resources uploaded yet.'}</p>
       ) : (
