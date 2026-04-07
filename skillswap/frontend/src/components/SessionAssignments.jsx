@@ -32,6 +32,7 @@ export default function SessionAssignments(props) {
   var [saving, setSaving] = useState(false);
   var [submitting, setSubmitting] = useState('');
   var [form, setForm] = useState({ title: '', description: '', deadline: '' });
+  var [assignmentFile, setAssignmentFile] = useState(null);
   var [submitFiles, setSubmitFiles] = useState({});
   var [viewSubmissions, setViewSubmissions] = useState(null);
   var [submissions, setSubmissions] = useState([]);
@@ -55,15 +56,37 @@ export default function SessionAssignments(props) {
   async function handleCreate(e) {
     e.preventDefault();
     setSaving(true);
+
+    // Validate assignment file if provided
+    if (assignmentFile) {
+      var allowedExts = ['.pdf', '.ppt', '.pptx', '.docx', '.doc'];
+      var ext = assignmentFile.name.substring(assignmentFile.name.lastIndexOf('.')).toLowerCase();
+      if (!allowedExts.includes(ext)) {
+        toast.showToast('Invalid file type. Only PDF, PPT, PPTX, DOC, DOCX allowed.', 'error');
+        setSaving(false);
+        return;
+      }
+      if (assignmentFile.size > 20 * 1024 * 1024) {
+        toast.showToast('File too large. Maximum size is 20MB.', 'error');
+        setSaving(false);
+        return;
+      }
+    }
+
     try {
-      await api.post('/assignments', {
-        sessionId: sessionId,
-        title: form.title,
-        description: form.description,
-        deadline: form.deadline
+      var formData = new FormData();
+      formData.append('sessionId', sessionId);
+      formData.append('title', form.title);
+      formData.append('description', form.description);
+      formData.append('deadline', form.deadline);
+      if (assignmentFile) formData.append('file', assignmentFile);
+
+      await api.post('/assignments', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
       });
       toast.showToast('Assignment created!', 'success');
       setForm({ title: '', description: '', deadline: '' });
+      setAssignmentFile(null);
       setShowForm(false);
       loadAssignments();
     } catch (err) {
@@ -152,6 +175,15 @@ export default function SessionAssignments(props) {
               value={form.deadline} onChange={function(e) { setForm(Object.assign({}, form, { deadline: e.target.value })); }}
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
           </div>
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">Attach File (optional — PDF, PPT, PPTX, DOC, DOCX · max 20MB)</label>
+            <input type="file" accept=".pdf,.ppt,.pptx,.doc,.docx"
+              onChange={function(e) { setAssignmentFile(e.target.files[0] || null); }}
+              className="w-full text-sm text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-600 file:text-sm hover:file:bg-indigo-100" />
+            {assignmentFile && (
+              <p className="text-xs text-indigo-600 mt-1">📎 {assignmentFile.name}</p>
+            )}
+          </div>
           <button type="submit" disabled={saving}
             className="w-full bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold hover:bg-indigo-700 transition disabled:opacity-60">
             {saving ? 'Creating...' : 'Create Assignment'}
@@ -213,6 +245,12 @@ export default function SessionAssignments(props) {
                   <div>
                     <p className="font-semibold text-gray-800">{a.title}</p>
                     <p className="text-sm text-gray-500 mt-0.5">{a.description}</p>
+                    {a.fileUrl && (
+                      <a href={a.fileUrl} target="_blank" rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-xs text-indigo-600 hover:underline mt-1">
+                        📎 Download Assignment File
+                      </a>
+                    )}
                   </div>
                   {isMentor && (
                     <button onClick={function() { handleDelete(a._id); }}

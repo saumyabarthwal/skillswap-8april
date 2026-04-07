@@ -6,22 +6,25 @@ const Session = require('../models/Session');
 const Booking = require('../models/Booking');
 const Notification = require('../models/Notification');
 const checkToken = require('../middleware/auth');
-const { uploadSubmission } = require('../config/upload');
+const { uploadSubmission, uploadResource } = require('../config/upload');
 
 // Create assignment — mentor only
-router.post('/', checkToken, async function(req, res) {
+router.post('/', checkToken, uploadResource.single('file'), async function(req, res) {
   try {
     var sessionId = req.body.sessionId;
     var session = await Session.findById(sessionId);
     if (!session) return res.status(404).json({ message: 'Session not found' });
     if (session.mentorId !== req.user.id) return res.status(403).json({ message: 'Access Denied: Only the mentor can create assignments' });
 
+    var fileUrl = req.file ? '/uploads/' + req.file.filename : null;
+
     var assignment = await Assignment.create({
       sessionId: sessionId,
       mentorId: req.user.id,
       title: req.body.title,
       description: req.body.description,
-      deadline: new Date(req.body.deadline)
+      deadline: new Date(req.body.deadline),
+      fileUrl: fileUrl
     });
 
     // Notify all approved learners
